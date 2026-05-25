@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  HttpCode,
   Req,
   Get,
   Param,
@@ -45,6 +46,7 @@ export class UsersController {
   }
 
   @Post('users')
+  @HttpCode(200)
   getUsers(@Body() body: Record<string, unknown>, @Req() request: RequestWithUser) {
     return this.users.getUsers(body, request.user);
   }
@@ -65,6 +67,7 @@ export class UsersController {
   }
 
   @Post('updateUser')
+  @HttpCode(200)
   updateUser(@Body() body: Record<string, unknown>, @Req() request: RequestWithUser) {
     return this.users.updateUser(body, request.user);
   }
@@ -80,6 +83,7 @@ export class UsersController {
   }
 
   @Post('addUserAsMemberOfCompany')
+  @HttpCode(200)
   addUserAsMemberOfCompany(@Body() body: Record<string, unknown>, @Req() request: RequestWithUser) {
     return this.users.addUserAsMemberOfCompany(body, request.user);
   }
