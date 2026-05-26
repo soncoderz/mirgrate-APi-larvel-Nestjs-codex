@@ -1,3 +1,25 @@
+/**
+ * =============================================================================
+ * user-types.controller.ts - Controller quản lý loại người dùng & phân quyền
+ * =============================================================================
+ *
+ * Xử lý CRUD cho User Types (loại người dùng) và User Privileges (quyền hạn).
+ * Tất cả endpoint đều đã MIGRATE (logic hoàn chỉnh trong UserTypesService).
+ *
+ * Tương đương: UserTypeController trong Laravel
+ * @UseGuards(JwtAuthGuard) → Yêu cầu đăng nhập cho tất cả endpoint
+ * @Controller('v1') → prefix: /api/v1/...
+ *
+ * Endpoints:
+ * - GET  /api/v1/userType/:id       → Lấy chi tiết 1 user type + privileges
+ * - POST /api/v1/userTypesWithPage  → Danh sách user types có phân trang
+ * - GET  /api/v1/userTypes          → Tất cả user types
+ * - POST /api/v1/insertUserType     → Thêm user type mới + privileges
+ * - PUT  /api/v1/updateUserType/:id → Cập nhật user type + privileges
+ * - DELETE /api/v1/deleteUserType/:id → Xóa 1 user type (soft delete)
+ * - POST /api/v1/deleteUserTypes    → Xóa nhiều user types (soft delete)
+ */
+
 import {
   Body,
   Controller,
@@ -6,16 +28,25 @@ import {
   Param,
   Post,
   Put,
+  Req,
   UseGuards,
-} from '@nestjs/common';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { MigrationStubService } from '../../common/services/migration-stub.service';
-import { UpsertUserTypeDto } from './dto/upsert-user-type.dto';
+} from "@nestjs/common";
+import { Request } from "express";
+import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { MigrationStubService } from "../../common/services/migration-stub.service";
+import { UpsertUserTypeDto } from "./dto/upsert-user-type.dto";
+import { UserTypesService } from "./user-types.service";
 
-@Controller('v1')
+/** Type mở rộng Request với thông tin user từ JWT payload */
+type RequestWithUser = Request & { user?: Record<string, unknown> };
+
+@Controller("v1")
 @UseGuards(JwtAuthGuard)
 export class UserTypesController {
-  constructor(private readonly stub: MigrationStubService) {}
+  constructor(
+    private readonly stub: MigrationStubService,
+    private readonly userTypes: UserTypesService,
+  ) {}
 
   private notMigrated(
     action: string,
@@ -25,7 +56,7 @@ export class UserTypesController {
     params?: unknown,
   ) {
     return this.stub.notMigrated({
-      controller: 'UserTypeController',
+      controller: "UserTypeController",
       action,
       method,
       path,
@@ -34,53 +65,48 @@ export class UserTypesController {
     });
   }
 
-  @Get('userType/:id')
-  getUserType(@Param('id') id: string) {
-    return this.notMigrated('getUserType', 'GET', '/api/v1/userType/{id}', undefined, {
-      id,
-    });
+  @Get("userType/:id")
+  getUserType(@Param("id") id: string) {
+    return this.userTypes.getUserType(id);
   }
 
-  @Post('userTypesWithPage')
+  @Post("userTypesWithPage")
   getUserTypesWithPage(@Body() body: Record<string, unknown>) {
-    return this.notMigrated(
-      'getUserTypesWithPage',
-      'POST',
-      '/api/v1/userTypesWithPage',
-      body,
-    );
+    return this.userTypes.getUserTypesWithPage(body);
   }
 
-  @Get('userTypes')
+  @Get("userTypes")
   getUserTypes() {
-    return this.notMigrated('getUserTypes', 'GET', '/api/v1/userTypes');
+    return this.userTypes.getUserTypes();
   }
 
-  @Post('insertUserType')
-  insertUserType(@Body() body: UpsertUserTypeDto) {
-    return this.notMigrated('insertUserType', 'POST', '/api/v1/insertUserType', body);
+  @Post("insertUserType")
+  insertUserType(
+    @Body() body: UpsertUserTypeDto,
+    @Req() request: RequestWithUser,
+  ) {
+    return this.userTypes.insertUserType(body, request.user);
   }
 
-  @Put('updateUserType/:id')
-  updateUserType(@Param('id') id: string, @Body() body: UpsertUserTypeDto) {
-    return this.notMigrated('updateUserType', 'PUT', '/api/v1/updateUserType/{id}', body, {
-      id,
-    });
+  @Put("updateUserType/:id")
+  updateUserType(
+    @Param("id") id: string,
+    @Body() body: UpsertUserTypeDto,
+    @Req() request: RequestWithUser,
+  ) {
+    return this.userTypes.updateUserType(id, body, request.user);
   }
 
-  @Delete('deleteUserType/:id')
-  deleteUserType(@Param('id') id: string) {
-    return this.notMigrated(
-      'deleteUserType',
-      'DELETE',
-      '/api/v1/deleteUserType/{id}',
-      undefined,
-      { id },
-    );
+  @Delete("deleteUserType/:id")
+  deleteUserType(@Param("id") id: string, @Req() request: RequestWithUser) {
+    return this.userTypes.deleteUserType(id, request.user);
   }
 
-  @Post('deleteUserTypes')
-  deleteUserTypes(@Body() body: Record<string, unknown>) {
-    return this.notMigrated('deleteUserTypes', 'POST', '/api/v1/deleteUserTypes', body);
+  @Post("deleteUserTypes")
+  deleteUserTypes(
+    @Body() body: Record<string, unknown>,
+    @Req() request: RequestWithUser,
+  ) {
+    return this.userTypes.deleteUserTypes(body, request.user);
   }
 }
